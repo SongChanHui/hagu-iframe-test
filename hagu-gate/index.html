@@ -78,14 +78,15 @@
   /* ----- 치즈 보내는 중 (파일 복사 대화 상자) ----- */
   #don { left: 436px; top: 30px; width: 380px; }
   #don .body { padding: 10px 12px 11px; }
-  /* 치즈 날리기 (사용자 2026-12-04: '평면적으로 막 회전하지 말고 자연스럽게', 폴더는 95 복사 창 느낌)
-     폴더는 뒤판·앞판 두 장이라 치즈가 폴더 '안'에서 나오고 들어간다. 움직임은 아래 스크립트(flyCheese). */
-  #don .anim { position: relative; height: 120px; margin: 0 6px; }
-  #don .anim img { position: absolute; image-rendering: pixelated; }
-  #don .anim .fb, #don .anim .ff { width: 68px; height: 50px; top: 66px; }
-  #don .anim .fb { z-index: 1; } #don .anim .ff { z-index: 3; }
-  #don .anim .l { left: 0; } #don .anim .r { right: 0; }
-  #don .anim #ch { z-index: 2; width: 46px; height: 46px; left: 0; top: 0; transform-origin: 50% 60%; will-change: transform; }
+  #don .anim { position: relative; height: 46px; margin: 0 6px; }
+  #don .anim .f1 { position: absolute; left: 0; top: 8px; }
+  #don .anim .f2 { position: absolute; left: 250px; top: 8px; }
+  #don .cheese { position: absolute; left: 36px; top: 16px; animation: flyX 2.4s linear infinite; }
+  #don .cheese > div { animation: flyY 2.4s infinite; }
+  #don .cheese svg { animation: flyR 2.4s steps(8) infinite; }
+  @keyframes flyX { 0% { transform: translateX(0); opacity: 0; } 6% { opacity: 1; } 66% { transform: translateX(200px); opacity: 1; } 70%, 100% { transform: translateX(200px); opacity: 0; } }
+  @keyframes flyY { 0% { transform: translateY(0); animation-timing-function: ease-out; } 33% { transform: translateY(-18px); animation-timing-function: ease-in; } 66%, 100% { transform: translateY(0); } }
+  @keyframes flyR { 0% { transform: rotate(-10deg); } 66%, 100% { transform: rotate(350deg); } }
   #don p { margin: 0 0 2px; }
   #don .bar { height: 16px; margin: 7px 0 9px; padding: 2px 3px; box-sizing: border-box; display: flex; gap: 2px; background: var(--face); }
   #don .bar i { flex: 0 0 8px; background: var(--sel); }
@@ -190,10 +191,8 @@
     <div class="title"><span class="ic" data-s="folder16"></span><span class="tt"><span id="pctT">57</span>% 완료 - Donating...</span>
       <span class="cb btn" data-s="min"></span><span class="cb btn" data-s="max"></span><span class="cb btn gap" data-s="close"></span></div>
     <div class="body">
-      <div class="anim" id="anim">
-        <img class="fb l" id="fbL" src="assets/w9x/folder95-back.png" alt=""><img class="ff l" id="ffL" src="assets/w9x/folder95-front.png" alt="">
-        <img class="fb r" id="fbR" src="assets/w9x/folder95-back.png" alt=""><img class="ff r" id="ffR" src="assets/w9x/folder95-front.png" alt="">
-        <img id="ch" src="assets/w9x/cheese95.png" alt=""></div>
+      <div class="anim"><span class="f1" data-s="folder"></span><span class="f2" data-s="folder"></span>
+        <div class="cheese"><div><span data-s="cheese"></span></div></div></div>
       <p>보내는 중:</p>
       <p>cheese.zip → 하구네 치즈 창고</p>
       <div class="bar sunk1" id="bar"></div>
@@ -308,53 +307,7 @@ $('stars').innerHTML = st;
 /* 진행 막대: 8px 칸이 하나씩 참 */
 const N = 34; let p = 19;
 function drawBar() { $('bar').innerHTML = '<i></i>'.repeat(p); const pc = Math.round(p / N * 100); $('pctT').textContent = pc; $('pctB').textContent = pc; }
-drawBar();
-
-/* 치즈 날리기: 왼쪽 폴더 안에서 올라와 → 포물선으로 날아가며 몸이 진행 방향으로 기울고 입체로 살짝 돌아감
-   → 오른쪽 폴더에 툭 앉았다가(폴더 출렁) → 안으로 쏙 들어감 → 진행 막대 한 칸. 위치는 2px(도트 1칸) 단위로 맞춤. */
-(function flyCheese() {
-  const ch = $('ch'), A = $('anim');
-  const FT = 66, FB = FT + 48, PEEK = FT - 14, HIDE = FT + 50;       // 폴더 위쪽, 바닥, 반쯤 나온 높이, 숨은 높이
-  const T = [0, 380, 1380, 1700, 2050, 2400];                      // 올라옴 · 날기 · 앉기 · 들어감 · 쉼
-  const ease = u => u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
-  const outBack = u => 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
-  const snap = v => Math.round(v / 2) * 2;
-  let t0 = performance.now(), counted = false;
-  function bump(el, v) { el.style.transform = v ? `translateY(${v}px)` : ''; }
-  function frame(now) {
-    const W = A.clientWidth, sx = 11, tx = W - 68 + 11;               // 두 폴더 안 치즈 자리(왼쪽 끝)
-    let t = (now - t0) % T[5], x = sx, y = HIDE, rz = 0, ry = 0, sxk = 1, syk = 1;
-    if (t < 30) counted = false;
-    if (t < T[1]) {                       // 1. 왼쪽 폴더에서 올라옴 (끝에서 살짝 움츠렸다 튐)
-      const u = t / T[1]; y = HIDE + (PEEK - HIDE) * (1 - Math.pow(1 - u, 3));
-      if (u > .7) { const k = (u - .7) / .3; syk = 1 - .12 * Math.sin(k * Math.PI); sxk = 1 + .08 * Math.sin(k * Math.PI); }
-      bump($('ffL'), u > .8 ? 2 : 0);
-    } else if (t < T[2]) {                // 2. 날기: 포물선 + 진행 방향으로 기울기 + 입체 회전(옆으로 살짝 돌았다 돌아옴)
-      const u = (t - T[1]) / (T[2] - T[1]), e = ease(u), H = 46;
-      x = sx + (tx - sx) * e; y = PEEK - H * Math.sin(Math.PI * u) + (PEEK - PEEK) * u;
-      const dx = (tx - sx) * (u < .5 ? 4 * u : 4 * (1 - u)) + 1, dy = -H * Math.PI * Math.cos(Math.PI * u);
-      rz = Math.max(-28, Math.min(28, Math.atan2(dy, dx) * 180 / Math.PI * .45));
-      ry = -38 * Math.sin(Math.PI * u);                         // 몸을 돌려 옆모습이 살짝 보였다 돌아옴
-      const st = Math.max(0, 1 - Math.abs(u - .08) / .08) * .1; sxk = 1 - st; syk = 1 + st;  // 출발할 때 늘어남
-      bump($('ffL'), 0);
-    } else if (t < T[3]) {                // 3. 오른쪽 폴더에 툭 앉음 (살짝 눌렸다 펴짐, 폴더 출렁)
-      const u = (t - T[2]) / (T[3] - T[2]); x = tx; y = PEEK - 6 + 6 * outBack(u);
-      const sq = Math.sin(Math.min(1, u * 1.6) * Math.PI) * .14; sxk = 1 + sq; syk = 1 - sq;
-      bump($('ffR'), u < .5 ? 2 : 0); bump($('fbR'), u < .5 ? 2 : 0);
-    } else if (t < T[4]) {                // 4. 안으로 쏙
-      const u = (t - T[3]) / (T[4] - T[3]); x = tx; y = PEEK + (HIDE - PEEK) * u * u;
-      bump($('ffR'), 0); bump($('fbR'), 0);
-    } else {                              // 5. 쉼 + 진행 막대 한 칸
-      x = sx; y = HIDE;
-      if (!counted) { counted = true; p = p >= N ? 0 : p + 1; drawBar(); }
-    }
-    const cut = Math.max(0, snap(y) + 46 - FB);                // 폴더 바닥 아래로 나간 부분은 안 보이게
-    ch.style.clipPath = cut ? `inset(0 0 ${cut}px 0)` : '';
-    ch.style.transform = `translate(${snap(x)}px, ${snap(y)}px) perspective(160px) rotateY(${ry.toFixed(1)}deg) rotate(${rz.toFixed(1)}deg) scale(${sxk.toFixed(3)}, ${syk.toFixed(3)})`;
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-})();
+drawBar(); setInterval(() => { p = p >= N ? 0 : p + 1; drawBar(); }, 900);
 
 /* 시계 */
 function tick() { const d = new Date(), h = d.getHours(); $('clock').textContent = (h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + ':' + String(d.getMinutes()).padStart(2, '0'); }
