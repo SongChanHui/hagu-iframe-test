@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>하구 카페 대문 (시험)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<style>
+  /* 컨셉: 윈도우 95·98의 '색 구성표'를 하구 색으로 바꾼 것 + XP 바탕화면(블리스) 구도의 달나라.
+     큰 도트(한 칸 2~3px)는 쓰지 않는다. 선은 전부 1px, 그림은 한 칸 = 1px.
+     치수는 98.css / XP.css 에서 잰 값: 창 테두리 2겹(1px + 1px), 제목줄 18px, 제목줄 버튼 16x14, 버튼 최소 75x23, 글자 11~12px.
+     색: 조하구 하늘색 #BDE3FF / 파란색 #5C7CFF / 연보라색 #E2C8FF */
+  :root {
+    /* 사용자 2026-12-04: '전체적으로 회색이라 칙칙함, 우리가 작업한 창처럼' → 도트 창(win-dot.png)과 같은 색 */
+    --face: #cfe8f7;   /* 창 면: 하늘색 (윈도우 회색 #c0c0c0 자리) */
+    --hi: #ffffff;     /* 가장 밝은 모서리 */
+    --lt: #e6f8fb;     /* 밝은 모서리 안쪽 */
+    --sh: #4186c9;     /* 그림자 */
+    --dk: #23466e;     /* 가장 어두운 테두리 */
+    --ink: #1b2148;
+    --sel: #5C7CFF;    /* 선택 색 (남색 #000080 자리) */
+    --sky: #BDE3FF; --lav: #E2C8FF; --pink: #ff5c8a;
+    --ui: "Galmuri11", "Malgun Gothic", sans-serif;   /* 사용자: 굴림 말고 도트 글꼴(갈무리) */
+    --ui-title: "Galmuri14", "Galmuri11", "Malgun Gothic", sans-serif;
+  }
+  body { margin: 0; background: transparent; overflow: hidden; font: 12px/1.3 var(--ui); color: var(--ink); }
+  img { display: block; image-rendering: pixelated; }
+  svg.px { shape-rendering: crispEdges; display: block; }
+  .top { width: 834px; margin: 14px auto 8px; color: #aab; display: flex; justify-content: space-between; }
+  .top a { color: #ccd; }
+
+  #desktop { position: relative; width: 834px; height: 1350px; margin: 0; overflow: hidden; background: #6f8dff; cursor: default; user-select: none; }
+  #wall { position: absolute; left: 0; top: 0; }
+
+  /* ===== 입체 테두리 4종 (전부 1px 선 두 겹) ===== */
+  .raise { box-shadow: inset -1px -1px var(--dk), inset 1px 1px var(--lt), inset -2px -2px var(--sh), inset 2px 2px var(--hi); }
+  .btn   { box-shadow: inset -1px -1px var(--dk), inset 1px 1px var(--hi), inset -2px -2px var(--sh), inset 2px 2px var(--lt); }
+  .sunk  { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--sh), inset -2px -2px var(--lt), inset 2px 2px var(--dk); }
+  .sunk1 { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--sh); }
+
+  /* ===== 바탕화면 아이콘: 그림 + 이름표. 올리면 선택 색 + 점선 ===== */
+  .dicon { position: absolute; width: 92px; padding: 2px 0 3px; text-align: center; text-decoration: none; color: #fff; z-index: 2; }
+  .dicon .pic { position: relative; display: inline-block; }
+  .dicon .pic img { margin: 0 auto; }
+  .dicon span.n { display: inline-block; margin-top: 4px; padding: 1px 3px; text-shadow: 1px 1px 0 #1b2148, 0 0 3px rgba(27,33,72,.6); border: 1px dotted transparent; }
+  .dicon:hover span.n, .dicon.sel span.n { background: var(--sel); text-shadow: none; border-color: #fff; }
+  .dicon:hover .pic img, .dicon.sel .pic img { filter: brightness(.82) saturate(1.25); }
+  .dicon .lnk { position: absolute; left: -2px; bottom: -1px; }
+
+  #hagu { position: absolute; left: 212px; top: 262px; width: 410px; image-rendering: auto; z-index: 1; cursor: pointer; }
+
+  /* ===== 창 ===== */
+  .win { position: absolute; box-sizing: border-box; padding: 3px; background: var(--face); z-index: 5; }
+  .win .title { height: 18px; display: flex; align-items: center; gap: 3px; padding: 0 2px 0 3px; color: #fff; font-weight: bold; white-space: nowrap;
+    background: linear-gradient(90deg, #8f9bbd, #c3cbe0); cursor: move; }
+  .win.act .title { background: linear-gradient(90deg, #4f6ef2, #8fa6ff 55%, #cbb6ff); }
+  .win .title .tt { flex: 1; overflow: hidden; text-shadow: 1px 0 0 rgba(27,33,72,.25); letter-spacing: .5px; }
+  .win .title .ic { flex: none; }
+  .cb { width: 16px; height: 14px; display: grid; place-items: center; background: var(--face); flex: none; }
+  .cb + .cb.gap { margin-left: 2px; }
+  .cb:active, .pbtn:active { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dk), inset -2px -2px var(--lt), inset 2px 2px var(--sh); }
+  .cb:active svg { transform: translate(1px, 1px); }
+  .menu { display: flex; height: 19px; align-items: center; padding: 1px 0; }
+  .menu span { padding: 2px 7px 1px; }
+  .menu span:hover { background: var(--sel); color: #fff; }
+  .menu u, .pbtn u, label u { text-decoration: underline; text-underline-offset: 1px; }
+  .status { display: flex; gap: 2px; margin-top: 2px; height: 19px; }
+  .status div { padding: 3px 5px 0; white-space: nowrap; }
+  .status .grow { flex: 1; }
+  .grip { width: 13px; align-self: flex-end; height: 13px;
+    background: linear-gradient(135deg, transparent 0 3px, var(--hi) 3px 4px, var(--sh) 4px 6px, transparent 6px 7px, var(--hi) 7px 8px, var(--sh) 8px 10px, transparent 10px 11px, var(--hi) 11px 12px, var(--sh) 12px 14px, transparent 14px);
+    transform: scaleX(-1) rotate(90deg); }
+
+  .pbtn { min-width: 75px; height: 23px; padding: 0 10px; border: 0; background: var(--face); font: inherit; color: var(--ink); display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box; text-decoration: none; }
+  .pbtn.def { outline: 1px solid var(--dk); outline-offset: 0; }
+  .pbtn.def i { font-style: normal; display: block; padding: 2px 5px 1px; border: 1px dotted var(--ink); }
+  .pbtn.off { color: var(--sh); text-shadow: 1px 1px 0 var(--hi); }
+
+  /* ----- 치즈 보내는 중 (파일 복사 대화 상자) ----- */
+  #don { left: 436px; top: 30px; width: 380px; }
+  #don .body { padding: 10px 12px 11px; }
+  #don .anim { position: relative; height: 46px; margin: 0 6px; }
+  #don .anim .f1 { position: absolute; left: 0; top: 8px; }
+  #don .anim .f2 { position: absolute; left: 250px; top: 8px; }
+  #don .cheese { position: absolute; left: 36px; top: 16px; animation: flyX 2.4s linear infinite; }
+  #don .cheese > div { animation: flyY 2.4s infinite; }
+  #don .cheese svg { animation: flyR 2.4s steps(8) infinite; }
+  @keyframes flyX { 0% { transform: translateX(0); opacity: 0; } 6% { opacity: 1; } 66% { transform: translateX(200px); opacity: 1; } 70%, 100% { transform: translateX(200px); opacity: 0; } }
+  @keyframes flyY { 0% { transform: translateY(0); animation-timing-function: ease-out; } 33% { transform: translateY(-18px); animation-timing-function: ease-in; } 66%, 100% { transform: translateY(0); } }
+  @keyframes flyR { 0% { transform: rotate(-10deg); } 66%, 100% { transform: rotate(350deg); } }
+  #don p { margin: 0 0 2px; }
+  #don .bar { height: 16px; margin: 7px 0 9px; padding: 2px 3px; box-sizing: border-box; display: flex; gap: 2px; background: var(--face); }
+  #don .bar i { flex: 0 0 8px; background: var(--sel); }
+  #don table { border-spacing: 0; margin-bottom: 8px; }
+  #don td { padding: 0 0 3px; } #don td:first-child { width: 96px; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; }
+  .chk .box { width: 13px; height: 13px; background: #fff; display: grid; place-items: center; }
+  .chk .lab { padding: 1px 2px 0; border: 1px dotted var(--ink); }
+  #don .btns { display: flex; justify-content: flex-end; gap: 6px; margin-top: 22px; }
+
+  /* ----- 하구.txt 메모장 ----- */
+  #note { left: 566px; top: 500px; width: 246px; }
+  #note .paper { height: 86px; margin-top: 1px; padding: 5px 6px; box-sizing: border-box; background: #fff; line-height: 1.5; overflow: hidden; }
+  #note .caret { display: inline-block; width: 1px; height: 12px; background: var(--ink); vertical-align: -2px; animation: blink 1.06s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ----- 추천영상 (미디어 플레이어) ----- */
+  #video { left: 48px; top: 794px; width: 738px; box-sizing: border-box; }
+  #video .screen { height: 412px; padding: 2px; box-sizing: border-box; }
+  #video .screen > div { height: 100%; display: grid; place-items: center; background: linear-gradient(180deg, #dbe9ff, #f3f8ff 60%, #e7dcff); color: #7f8cc4; position: relative; }
+  #video .screen .hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; }
+  #video .ctl { display: flex; align-items: center; gap: 3px; height: 34px; padding: 0 4px; }
+  .tb { width: 24px; height: 22px; display: grid; place-items: center; background: var(--face); flex: none; }
+  .tb:active { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dk), inset -2px -2px var(--lt), inset 2px 2px var(--sh); }
+  .sep { width: 2px; height: 22px; margin: 0 4px; box-shadow: inset 1px 0 var(--sh), inset -1px 0 var(--hi); }
+  .track { position: relative; height: 22px; }
+  .track::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 4px; box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--sh), inset 2px 2px var(--dk); }
+  .track b { position: absolute; top: 1px; width: 11px; height: 20px; margin-left: -5px; background: var(--face); }
+  #onair { margin-left: 8px; height: 22px; padding: 0 9px 0 7px; display: flex; align-items: center; gap: 6px; background: #1b2148; color: #6f7cb5; font-weight: bold; letter-spacing: 1px; text-decoration: none; }
+  #onair i { width: 7px; height: 7px; border-radius: 50%; background: #55608f; }
+  #onair:hover, #onair.live { color: #ffd0de; }
+  #onair:hover i, #onair.live i { background: var(--pink); box-shadow: 0 0 0 1px #ffb3c8; animation: blink .8s steps(1) infinite; }
+
+  /* ===== 작업 표시줄 ===== */
+  #taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 28px; z-index: 30; display: flex; align-items: center; gap: 4px; padding: 2px 2px 0; box-sizing: border-box;
+    background: var(--face); box-shadow: inset 0 1px var(--lt), inset 0 2px var(--hi); }
+  #start { height: 22px; padding: 0 6px 0 4px; display: flex; align-items: center; gap: 4px; font-weight: bold; background: var(--face); }
+  .task { width: 160px; height: 22px; padding: 0 5px; box-sizing: border-box; display: flex; align-items: center; gap: 5px; background: var(--face); overflow: hidden; white-space: nowrap; }
+  .task > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .task > span:first-child { flex: none; }
+  .task.on { font-weight: bold; padding-top: 1px; background: repeating-conic-gradient(var(--hi) 0 25%, var(--face) 0 50%) 0 0/2px 2px;
+    box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dk), inset -2px -2px var(--lt), inset 2px 2px var(--sh); }
+  #tray { margin-left: auto; height: 22px; padding: 0 9px 0 7px; display: flex; align-items: center; gap: 7px; }
+
+  /* ===== 사용자 2026-12-04 수정: 단추는 연보라, 제목 줄 크게, 아이콘 2배 ===== */
+  .btn, .cb, .tb, .pbtn, #start, .task { --face: #e2c8ff; --hi: #f6ecff; --lt: #ecdcff; --sh: #a493be; --dk: #3a3550; }
+  .win .title { height: 26px; gap: 4px; padding: 0 3px 0 4px; font: bold 14px/1 var(--ui-title); background: linear-gradient(90deg, #9fb3c9, #cddbe7); }
+  .win.act .title { background: linear-gradient(90deg, #659dd3, #a1cdec); }
+  .win .title .tt { text-shadow: 1px 1px 0 #3a5fb0; }
+  .cb { width: 22px; height: 19px; }
+  .dicon { width: 140px; }
+  .dicon span.n { font: 14px/1.2 var(--ui-title); margin-top: 2px; }
+  .dicon .pic img { margin-bottom: -4px; }
+</style>
+</head>
+<body>
+
+<div id="desktop">
+  <!-- 바탕화면: XP 블리스 구도(하늘 + 굽은 언덕)를 달나라로. 매끄러운 벡터 그림 -->
+  <svg id="wall" width="834" height="1350" viewBox="0 0 834 1350">
+    <defs>
+      <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#4a60e4"/><stop offset=".22" stop-color="#6c8aff"/><stop offset=".42" stop-color="#a6caff"/><stop offset=".54" stop-color="#e3f2ff"/>
+      </linearGradient>
+      <radialGradient id="gEarth" cx=".34" cy=".3" r=".85">
+        <stop offset="0" stop-color="#f1faff"/><stop offset=".3" stop-color="#9fd0ff"/><stop offset=".75" stop-color="#5C7CFF"/><stop offset="1" stop-color="#3a4fc4"/>
+      </radialGradient>
+      <radialGradient id="gGlow"><stop offset=".55" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="gBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9ccff"/><stop offset="1" stop-color="#a8b6f6"/></linearGradient>
+      <linearGradient id="gFront" x1=".1" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#e4eeff"/><stop offset="1" stop-color="#b3c8f6"/></linearGradient>
+      <linearGradient id="gCr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9c9f3"/><stop offset="1" stop-color="#e9f1ff"/></linearGradient>
+    </defs>
+    <rect width="834" height="1350" fill="url(#gSky)"/>
+    <g id="stars" fill="#fff"></g>
+    <circle cx="322" cy="128" r="74" fill="url(#gGlow)"/>
+    <circle cx="322" cy="128" r="44" fill="url(#gEarth)"/>
+    <path d="M296 104c10-9 26-12 36-6 6 4 2 12-7 14-9 3-12 12-22 11-9-1-13-13-7-19zM330 140c8-4 20-2 22 6 2 7-6 15-15 15-8 0-13-6-12-12 0-4 2-7 5-9z" fill="#e9fff4" opacity=".55"/>
+    <path d="M0 668 C120 610 300 596 470 640 S740 640 834 606 V1350 H0Z" fill="url(#gBack)"/>
+    <path d="M0 770 C170 716 372 664 566 676 S770 716 834 694 V1350 H0Z" fill="url(#gFront)"/>
+    <path d="M0 930 C230 820 520 772 834 840 V1350 H0Z" fill="#8fa6ee" opacity=".2"/>
+    <g>
+      <ellipse cx="150" cy="792" rx="52" ry="12" fill="url(#gCr)"/><ellipse cx="150" cy="795" rx="44" ry="8" fill="#cbd9f8"/>
+      <ellipse cx="566" cy="722" rx="34" ry="8" fill="url(#gCr)"/><ellipse cx="566" cy="724" rx="28" ry="5" fill="#cbd9f8"/>
+      <ellipse cx="716" cy="764" rx="22" ry="6" fill="url(#gCr)"/>
+      <ellipse cx="62" cy="700" rx="18" ry="4" fill="#bfb6f2" opacity=".7"/>
+    </g>
+  </svg>
+
+  <img id="hagu" src="assets/hagu.png" alt="하구" title="하구를 눌러 보세요">
+
+  <!-- 바탕화면 아이콘 (왼쪽 위에서 아래로: 윈도우 기본 배치) -->
+  <a class="dicon" style="left:0px;top:12px"  href="https://chzzk.naver.com/c9e23f9b2d858601ac5f20f46634cce2" target="_blank"><span class="pic"><img src="assets/w9x/i-chzzk.png" alt=""></span><br><span class="n">치지직</span></a>
+  <a class="dicon" style="left:0px;top:160px" href="https://www.youtube.com/@Johagu" target="_blank"><span class="pic"><img src="assets/w9x/i-yt.png" alt=""></span><br><span class="n">유튜브</span></a>
+  <a class="dicon" style="left:0px;top:308px" href="#"><span class="pic"><img src="assets/w9x/i-x.png" alt=""></span><br><span class="n">트위터</span></a>
+  <a class="dicon" style="left:0px;top:456px" href="#"><span class="pic"><img src="assets/w9x/i-fansim.png" alt=""></span><br><span class="n">팬심</span></a>
+  <a class="dicon" style="left:0px;top:604px" href="#"><span class="pic"><img src="assets/w9x/i-cal.png" alt=""></span><br><span class="n">일정표</span></a>
+  <a class="dicon" id="jor" style="left:680px;top:372px" href="#" title="조랭이"><span class="pic"><img src="assets/w9x/joraeng.png" alt="조랭이"><span class="lnk"></span></span><br><span class="n">JORAENG.exe</span></a>
+  <a class="dicon" style="left:680px;top:660px" href="#" title="게임"><span class="pic"><img src="assets/w9x/gamepad.png" alt=""><span class="lnk"></span></span><br><span class="n">게임</span></a>
+
+  <!-- 치즈 보내는 중: 윈도우 95 파일 복사 대화 상자 구조 그대로 -->
+  <div id="don" class="win raise act">
+    <div class="title"><span class="ic" data-s="folder16"></span><span class="tt"><span id="pctT">57</span>% 완료 - Donating...</span>
+      <span class="cb btn" data-s="min"></span><span class="cb btn" data-s="max"></span><span class="cb btn gap" data-s="close"></span></div>
+    <div class="body">
+      <div class="anim"><span class="f1" data-s="folder"></span><span class="f2" data-s="folder"></span>
+        <div class="cheese"><div><span data-s="cheese"></span></div></div></div>
+      <p>보내는 중:</p>
+      <p>cheese.zip → 하구네 치즈 창고</p>
+      <div class="bar sunk1" id="bar"></div>
+      <table>
+        <tr><td>남은 시간:</td><td>치즈가 다 떨어질 때까지</td></tr>
+        <tr><td>보내는 곳:</td><td>C:\팬심\하구</td></tr>
+        <tr><td>보내는 속도:</td><td>초당 치즈 5.73개</td></tr>
+      </table>
+      <label class="chk"><span class="box sunk" data-s="check"></span><span class="lab">다 보내면 이 창 닫기(<u>C</u>)</span></label>
+      <div class="btns"><span class="pbtn btn off">열기(<u>O</u>)</span><a class="pbtn btn" href="#">팬심 열기(<u>F</u>)</a><span class="pbtn btn def"><i>취소</i></span></div>
+    </div>
+  </div>
+
+  <!-- 하구.txt 메모장 -->
+  <div id="note" class="win raise">
+    <div class="title"><span class="ic" data-s="note16"></span><span class="tt">하구.txt - 메모장</span>
+      <span class="cb btn" data-s="min"></span><span class="cb btn" data-s="max"></span><span class="cb btn gap" data-s="close"></span></div>
+    <div class="menu"><span>파일(<u>F</u>)</span><span>편집(<u>E</u>)</span><span>찾기(<u>S</u>)</span><span>도움말(<u>H</u>)</span></div>
+    <div class="paper sunk"><span id="noteTxt">오늘도 와 줘서 고마워!</span><span class="caret"></span></div>
+  </div>
+
+  <!-- 추천영상: 미디어 플레이어 창 -->
+  <div id="video" class="win raise">
+    <div class="title"><span class="ic" data-s="tv16"></span><span class="tt">추천영상 - 하구 미디어 플레이어</span>
+      <span class="cb btn" data-s="min"></span><span class="cb btn" data-s="max"></span><span class="cb btn gap" data-s="close"></span></div>
+    <div class="menu"><span>파일(<u>F</u>)</span><span>보기(<u>V</u>)</span><span>재생(<u>P</u>)</span><span>즐겨찾기(<u>A</u>)</span><span>도움말(<u>H</u>)</span></div>
+    <div class="screen sunk"><div><span data-s="bigplay"></span><span class="hint">유튜브 재생목록 iframe 자리</span></div></div>
+    <div class="ctl">
+      <span class="tb btn" data-s="play"></span><span class="tb btn" data-s="pause"></span><span class="tb btn" data-s="stop"></span>
+      <span class="sep"></span>
+      <span class="tb btn" data-s="prev"></span><span class="tb btn" data-s="next"></span>
+      <span class="sep"></span>
+      <div class="track" style="flex:1"><b class="btn" style="left:22%"></b></div>
+      <span class="sep"></span>
+      <span data-s="spk"></span>
+      <div class="track" style="width:64px"><b class="btn" style="left:70%"></b></div>
+      <a id="onair" class="sunk1" href="https://chzzk.naver.com/c9e23f9b2d858601ac5f20f46634cce2" target="_blank" title="치지직 보러 가기 (방송 중일 때 켜짐)"><i></i>ON AIR</a>
+    </div>
+    <div class="status"><div class="sunk1 grow">일시 정지됨</div><div class="sunk1" style="width:96px">0:44 / 3:24</div><div class="sunk1" style="width:70px">스테레오</div><span class="grip"></span></div>
+  </div>
+
+  <!-- 작업 표시줄 -->
+  <div id="taskbar">
+    <div id="start" class="btn" title="시작"><span data-s="moon"></span>시작</div>
+    <span class="sep" style="margin:0 2px"></span>
+    <div class="task on" data-w="don"><span data-s="folder16"></span><span><b id="pctB" style="font-weight:inherit">57</b>% 완료 - Donating...</span></div>
+    <div class="task btn" data-w="note"><span data-s="note16"></span><span>하구.txt - 메모장</span></div>
+    <div class="task btn" data-w="video"><span data-s="tv16"></span><span>추천영상 - 하구 미디어 플레이어</span></div>
+    <div id="tray" class="sunk1"><span data-s="heart"></span><span data-s="spk"></span><span id="clock">오후 12:00</span></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+/* 작은 그림은 한 칸 = 1px 로 찍는다 (윈도우 95 아이콘 방식) */
+function sprite(rows, pal, s = 1) {
+  const w = Math.max(...rows.map(r => r.length)); let r = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (pal[ch]) r += `<rect x="${x*s}" y="${y*s}" width="${s}" height="${s}" fill="${pal[ch]}"/>`; }));
+  return `<svg class="px" width="${w*s}" height="${rows.length*s}">${r}</svg>`;
+}
+function x2(rows) {  /* Scale2x: 작은 그림을 2배 해상도로 늘리며 대각선을 다듬음 */
+  const g = (x, y) => (rows[y] && rows[y][x]) || '.'; const out = [];
+  rows.forEach((row, y) => { let a = '', b = '';
+    for (let x = 0; x < row.length; x++) {
+      const P = g(x, y), A = g(x, y - 1), B = g(x + 1, y), C = g(x - 1, y), D = g(x, y + 1);
+      let e0 = P, e1 = P, e2 = P, e3 = P;
+      if (C === A && C !== D && A !== B) e0 = A; if (A === B && A !== C && B !== D) e1 = B;
+      if (D === C && D !== B && C !== A) e2 = C; if (B === D && B !== A && D !== C) e3 = D;
+      a += e0 + e1; b += e2 + e3; }
+    out.push(a, b); });
+  return out;
+}
+const INK = '#1b2148';
+const FOLDER = ['.oooo.........', 'ollllo........', 'olllllooooooo.', 'ommmmmmmmmmmmo', 'ommmmmmmmmmmmo', 'ommmmmmmmmmmmo', 'ommmmmmmmmmmmo', 'ommmmmmmmmmmmo', 'oddddddddddddo', '.oooooooooooo.'];
+const CHEESE = ['.......oooooo...', '....ooollllllo..', '..oollllllllllo.', 'oolllllllllllllo', 'oddddddddddddddo', 'ommhmmmmmmmhmmmo', 'ommmmmhhmmmmmmmo', 'omhmmmhhmmmmhmmo', 'ommmmmmmmmhmmmmo', 'oooooooooooooooo'];
+const MOON = ['...oooo.....', '.ooyyyyo....', '.oyyyyo.....', 'oyyyyo......', 'oyyyo.......', 'oyyyo.......', 'oyyyo.......', 'oyyyyo......', 'oyyyyyo.....', '.oyyyyyooooo', '.ooyyyyyyyo.', '...ooooooo..'];
+const HEART = ['.oo...oo.', 'obbo.obbo', 'obwbobbbo', 'obbbbbbbo', 'obbbbbbbo', '.obbbbbo.', '..obbbo..', '...obo...', '....o....'];
+const SPK = ['.....o...', '....oo.o.', 'oooowo..o', 'owwwwo.oo', 'owwwwo.oo', 'oooowo..o', '....oo.o.', '.....o...'];
+const TV = ['..o.....o..', '...o...o...', 'ooooooooooo', 'owwwwwwwwwo', 'owbbbbbbbwo', 'owbbbwbbbwo', 'owbbbwwbbwo', 'owbbbwbbbwo', 'owbbbbbbbwo', 'owwwwwwwwwo', 'ooooooooooo'];
+const NOTE = ['oooooooo...', 'owwwwwwoo..', 'owwwwwwowo.', 'owbbbbwoooo', 'owwwwwwwwwo', 'owbbbbbbbwo', 'owwwwwwwwwo', 'owbbbbbbbwo', 'owwwwwwwwwo', 'owbbbbbwwwo', 'owwwwwwwwwo', 'ooooooooooo'];
+const LNK = ['ooooooooooo', 'owwwwwwwwwo', 'owwwwbbbbwo', 'owwwwwbbbwo', 'owwwwbwbbwo', 'owwwbwwwbwo', 'owwbwwwwwwo', 'owbbwwwwwwo', 'owwwwwwwwwo', 'owwwwwwwwwo', 'ooooooooooo'];
+const G = {
+  min:   sprite(['..........', '..........', '..........', '..........', '..........', '..........', '..........', 'oooooooooo', 'oooooooooo'], { o: '#2a64c9' }),
+  max:   sprite(['oooooooooo', 'oooooooooo', 'o........o', 'o........o', 'o........o', 'o........o', 'o........o', 'o........o', 'oooooooooo'], { o: '#2a64c9' }),
+  close: sprite(['oo......oo', '.oo....oo.', '..oo..oo..', '...oooo...', '....oo....', '...oooo...', '..oo..oo..', '.oo....oo.', 'oo......oo'], { o: '#2a64c9' }),
+  check: sprite(['......o', '.....oo', 'o...ooo', 'oo.ooo.', 'ooooo..', '.ooo...', '..o....'], { o: INK }),
+  play:  sprite(['o.....', 'ooo...', 'ooooo.', 'oooooo', 'ooooo.', 'ooo...', 'o.....'], { o: INK }),
+  pause: sprite(['oo..oo', 'oo..oo', 'oo..oo', 'oo..oo', 'oo..oo', 'oo..oo', 'oo..oo'], { o: INK }),
+  stop:  sprite(['oooooo', 'oooooo', 'oooooo', 'oooooo', 'oooooo', 'oooooo'], { o: INK }),
+  prev:  sprite(['o....o..', 'o..ooo.o', 'o.oooooo', 'oooooooo', 'o.oooooo', 'o..ooo.o', 'o....o..'].map(r => r.slice(0, 7)), { o: INK }),
+  next:  sprite(['.o....o', 'ooo...o', 'ooooo.o', 'ooooooo', 'ooooo.o', 'ooo...o', '.o....o'], { o: INK }),
+  folder:   sprite(x2(FOLDER), { o: '#3a5fb0', l: '#eef6ff', m: '#a9cdf7', d: '#7fa9e8' }),
+  folder16: sprite(FOLDER, { o: INK, l: '#eef6ff', m: '#BDE3FF', d: '#8fb8ee' }),
+  cheese:   sprite(CHEESE, { o: '#9a6a12', l: '#ffe98a', d: '#e9b53a', m: '#ffd24d', h: '#e9b53a' }),
+  moon:  sprite(MOON, { o: INK, y: '#ffe27a' }),
+  heart: sprite(HEART, { o: INK, b: '#ff8fb0', w: '#fff' }),
+  spk:   sprite(SPK, { o: INK, w: '#fff' }),
+  tv16:  sprite(TV, { o: INK, w: '#fff', b: '#8fa6ff' }),
+  note16: sprite(NOTE, { o: INK, w: '#fff', b: '#8fa6ff' }),
+  bigplay: sprite(x2(x2(['o.....', 'ooo...', 'ooooo.', 'oooooo', 'ooooo.', 'ooo...', 'o.....'])), { o: '#5C7CFF' }),
+};
+document.querySelectorAll('[data-s]').forEach(e => e.innerHTML = G[e.dataset.s]);
+document.querySelectorAll('.lnk').forEach(e => e.innerHTML = sprite(LNK, { o: INK, w: '#fff', b: INK }, 2));
+/* 바탕화면 아이콘 그림 2배 (사용자: '아이콘 좀 키우고') */
+document.querySelectorAll('.dicon .pic img').forEach(im => { const f = () => { im.width = im.naturalWidth * 2; }; im.complete ? f() : im.addEventListener('load', f); });
+
+/* 별: 정해진 씨앗으로 흩뿌림 (새로 고쳐도 같은 자리) */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+let st = ''; for (let i = 0; i < 70; i++) { const y = rnd() * 520; st += `<circle cx="${(rnd() * 834).toFixed(1)}" cy="${y.toFixed(1)}" r="${rnd() < .15 ? 1.4 : .8}" opacity="${(.9 - y / 720).toFixed(2)}"/>`; }
+$('stars').innerHTML = st;
+
+/* 진행 막대: 8px 칸이 하나씩 참 */
+const N = 34; let p = 19;
+function drawBar() { $('bar').innerHTML = '<i></i>'.repeat(p); const pc = Math.round(p / N * 100); $('pctT').textContent = pc; $('pctB').textContent = pc; }
+drawBar(); setInterval(() => { p = p >= N ? 0 : p + 1; drawBar(); }, 900);
+
+/* 시계 */
+function tick() { const d = new Date(), h = d.getHours(); $('clock').textContent = (h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + ':' + String(d.getMinutes()).padStart(2, '0'); }
+tick(); setInterval(tick, 10000);
+
+/* 창: 누르면 활성(제목줄 색 + 작업 표시줄 단추), 제목줄을 잡고 끌기 */
+let z = 10;
+function activate(w) {
+  document.querySelectorAll('.win').forEach(x => x.classList.toggle('act', x === w)); w.style.zIndex = ++z;
+  document.querySelectorAll('.task').forEach(t => { const on = t.dataset.w === w.id; t.classList.toggle('on', on); t.classList.toggle('btn', !on); });
+}
+document.querySelectorAll('.win').forEach(w => {
+  w.addEventListener('pointerdown', () => activate(w));
+  const t = w.querySelector('.title');
+  t.addEventListener('pointerdown', e => {
+    if (e.target.closest('.cb')) return;
+    const sx = e.clientX - w.offsetLeft, sy = e.clientY - w.offsetTop; t.setPointerCapture(e.pointerId);
+    const mv = ev => { w.style.left = Math.max(-w.offsetWidth + 60, Math.min(800, ev.clientX - sx)) + 'px'; w.style.top = Math.max(0, Math.min(1300, ev.clientY - sy)) + 'px'; };
+    t.addEventListener('pointermove', mv);
+    t.addEventListener('pointerup', () => t.removeEventListener('pointermove', mv), { once: true });
+  });
+});
+document.querySelectorAll('.task').forEach(t => t.addEventListener('click', () => activate($(t.dataset.w))));
+
+/* 하구를 누르면 메모장 글이 바뀜 */
+const LINES = ['오늘도 와 줘서 고마워!', '치즈는... 많을수록 좋아.', '방송 시작하면 ON AIR에 불이 켜져!', '조랭이 못 봤어? 또 어디 갔지...'];
+let li = 0; $('hagu').addEventListener('click', () => { li = (li + 1) % LINES.length; $('noteTxt').textContent = LINES[li]; activate($('note')); });
+</script>
+</body>
+</html>
