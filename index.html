@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iframe test</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 400px; height: 220px; overflow: hidden;
+    background: #14143a;
+    font-family: "Galmuri11", "DungGeunMo", monospace;
+    color: #fff; font-size: 14px;
+  }
+  .win { margin: 12px; border: 2px solid #c0c0c0; background: #c0c0c0; color: #000;
+         box-shadow: inset -2px -2px #808080, inset 2px 2px #fff; }
+  .title { background: #000080; color: #fff; padding: 2px 6px; font-weight: bold; }
+  .body { padding: 10px; display: flex; gap: 16px; align-items: center; }
+  /* 시험 1: 커서 반응 (CSS :hover) */
+  .icon { width: 56px; height: 56px; background: #ffd54a; border: 2px solid #000;
+          display: grid; place-items: center; font-size: 26px; cursor: pointer;
+          transition: transform .12s steps(2); }
+  .icon:hover { transform: translateY(-8px); background: #fff27a; }
+  /* 시험 2: 버튼 (JS 클릭) */
+  button { font: inherit; padding: 4px 12px; background: #c0c0c0; border: 2px solid;
+           border-color: #fff #808080 #808080 #fff; cursor: pointer; }
+  button:active { border-color: #808080 #fff #fff #808080; }
+  #say { margin: 0 12px; min-height: 20px; }
+  #js { margin: 0 12px; font-size: 12px; color: #ff8080; }
+</style>
+</head>
+<body>
+  <div class="win">
+    <div class="title">iframe_test.exe</div>
+    <div class="body">
+      <div class="icon" title="커서를 올려 보세요">★</div>
+      <div>
+        <div>① 별에 커서 → 위로 들리면 OK</div>
+        <div style="margin-top:6px">② <button id="btn">눌러 보세요</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="say"></div>
+  <div id="js">JS 꺼짐 (스크립트가 막힘)</div>
+<script>
+  var js = document.getElementById('js');
+  js.textContent = 'JS 켜짐 ✔';
+  js.style.color = '#8f8';
+  var lines = ['달나라 도착!', '혼잣말 1번', '혼잣말 2번', '조랭이 등장', '버튼 작동 ✔'];
+  var n = 0;
+  document.getElementById('btn').onclick = function () {
+    n++;
+    document.getElementById('say').textContent =
+      '(' + n + '회) ' + lines[Math.floor(Math.random() * lines.length)];
+  };
+</script>
+</body>
+</html>
